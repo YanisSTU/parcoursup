@@ -1,0 +1,22 @@
+{
+  "name": "parcoursup",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.3.1"
+  },
+  "dependencies": {
+    "@riotjs/compiler": "^10.0.1",
+    "@riotjs/route": "^8.0.0",
+    "chart.css": "^0.1.1",
+    "leaflet": "^1.9.4",
+    "riot": "^10.1.3",
+    "rollup-plugin-riot": "^10.0.0"
+  }
+}

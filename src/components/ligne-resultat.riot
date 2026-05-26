@@ -1,0 +1,206 @@
+<ligne-resultat>
+  <div class="result-card">
+    <div class="result-top">
+      <div class="result-badges">
+        <span class="badge { badgeClass }">{ props.formation.selectivite || 'N/A' }</span>
+        <span class="badge badge-primary">{ props.formation.filiere }</span>
+        <span class="badge badge-primary" if="{ props.formation.statut }">{ props.formation.statut }</span>
+      </div>
+      <button
+        class="btn-favori { props.selected ? 'active' : '' }"
+        onclick="{ toggleSelect }"
+        title="{ props.selected ? 'Retirer du comparateur' : 'Ajouter au comparateur' }"
+      >Favori</button>
+    </div>
+
+    <h3 class="result-nom">{ props.formation.nom }</h3>
+    <p class="result-etab">{ props.formation.etablissement }</p>
+    <p class="result-loc">Lieu : { props.formation.ville } — { props.formation.departement }</p>
+
+    <div class="result-stats">
+      <div class="stat-item">
+        <div class="stat-val { tauxColor }">{ props.formation.tauxAcces !== null ? props.formation.tauxAcces + '%' : '—' }</div>
+        <div class="stat-lbl">Taux d'accès</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">{ props.formation.capacite }</div>
+        <div class="stat-lbl">Places</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">{ props.formation.admis }</div>
+        <div class="stat-lbl">Admis</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">{ props.formation.pctBoursiers }%</div>
+        <div class="stat-lbl">Boursiers</div>
+      </div>
+    </div>
+
+    <div class="result-profil">
+      <span class="profil-tag">G { props.formation.profil.pctGen }%</span>
+      <span class="profil-tag">T { props.formation.profil.pctTec }%</span>
+      <span class="profil-tag">P { props.formation.profil.pctPro }%</span>
+    </div>
+
+    <div class="result-actions">
+      <a href="{ '#/formation/' + props.formation.codAffForm }" class="btn btn-sm btn-primary">Voir la fiche</a>
+    </div>
+  </div>
+
+  <style>
+    ligne-resultat { display: contents; }
+
+    .result-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+    }
+
+    .result-card:hover {
+      border-color: var(--accent);
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .result-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .btn-favori {
+      background: none;
+      border: none;
+      font-size: 16px;
+      color: #ccc;
+      cursor: pointer;
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    .btn-favori.active {
+      color: #e74c3c;
+    }
+
+    .result-nom {
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 2px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .result-etab {
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .result-loc {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-bottom: 8px;
+    }
+
+    .result-stats {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 8px;
+      padding: 8px;
+      background: #f8f9fa;
+      border-radius: 3px;
+    }
+
+    .stat-item {
+      text-align: center;
+      flex: 1;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text);
+    }
+
+    .stat-val.green { color: var(--success); }
+    .stat-val.orange { color: var(--warning); }
+    .stat-val.red { color: var(--danger); }
+
+    .stat-lbl {
+      font-size: 10px;
+      color: var(--text-light);
+      text-transform: uppercase;
+    }
+
+    .result-profil {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .profil-tag {
+      font-size: 11px;
+      background: #e9ecef;
+      padding: 2px 6px;
+      border-radius: 3px;
+      color: var(--text-light);
+    }
+
+    .result-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  </style>
+
+  <script>
+    // import du store global
+    import store from '../store/store.js'
+
+    export default {
+      onBeforeMount() {
+        // on calcule des couleurs selon la difficulté de l'école juste avant d'afficher la ligne
+        this.tauxColor = this.getTauxColor(this.props.formation.tauxAcces)
+        this.badgeClass = this.getBadgeClass(this.props.formation.selectivite)
+      },
+
+      // petite fonction pour mettre le texte en vert si c'est facile, rouge si c'est dur
+      getTauxColor(taux) {
+        if (taux === null) return ''
+        if (taux >= 50) return 'green'
+        if (taux >= 20) return 'orange'
+        return 'red'
+      },
+
+      // pareil pour les petits badges en haut à gauche
+      getBadgeClass(s) {
+        if (!s) return 'badge-primary'
+        if (s.includes('très')) return 'badge-tres-selective'
+        if (s.includes('non')) return 'badge-non-selective'
+        if (s.includes('sélective')) return 'badge-selective'
+        return 'badge-primary'
+      },
+
+      // fonction quand on clique sur le petit coeur
+      toggleSelect() {
+        const f = this.props.formation
+        
+        // on regarde s'il est déjà dans le panier ou pas
+        if (store.has(f.id)) {
+          store.remove(f.id)
+        } else {
+          store.add(f)
+        }
+        
+        // on prévient le composant parent (la page recherche) qu'on a cliqué
+        // pour qu'il mette à jour le compteur en haut
+        if (this.props.onselectionchange) this.props.onselectionchange()
+      },
+    }
+  </script>
+</ligne-resultat>

@@ -1,0 +1,161 @@
+<carte>
+  <div class="carte-wrapper" id="carte-{ uid }"></div>
+
+  <style>
+    carte { display: contents; }
+
+    .carte-wrapper {
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .carte-wrapper .leaflet-container {
+      font-family: Arial, sans-serif;
+    }
+
+    .popup-inner {
+      padding: 10px;
+      min-width: 160px;
+      font-size: 13px;
+    }
+
+    .popup-title {
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .popup-etab {
+      color: #3498db;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .popup-stats {
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .popup-link {
+      display: block;
+      background: #3498db;
+      color: white;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 3px;
+      text-align: center;
+      cursor: pointer;
+    }
+  </style>
+
+  <script>
+    // on importe la librairie Leaflet pour afficher la carte interactive
+    import L from 'leaflet'
+
+    // variables globales pour garder la carte en mémoire même si on change de page
+    let mapInstance = null
+    let markersLayer = null
+    let uid = 0
+
+    export default {
+      uid: 0,
+
+      onBeforeMount() {
+        // on crée un ID unique pour la div de la carte, sinon Leaflet plante si on réaffiche le composant
+        uid++
+        this.uid = uid
+      },
+
+      onMounted() {
+        // quand la balise HTML est prête, on charge la carte dedans
+        this.initMap()
+      },
+
+      onUpdated() {
+        // si la liste des formations change (ex: suite à une recherche), on refait les points
+        this.updateMarkers()
+      },
+
+      onUnmounted() {
+        // on nettoie la carte quand on quitte pour vider la ram du navigateur
+        if (mapInstance) {
+          mapInstance.remove()
+          mapInstance = null
+          markersLayer = null
+        }
+      },
+
+      initMap() {
+        // on cherche notre div qui a l'ID unique qu'on a généré
+        const el = this.root.querySelector('#carte-' + this.uid)
+        if (!el) return
+
+        // on lance la carte centrée à peu près au milieu de la France
+        mapInstance = L.map(el, {
+          center: [46.5, 2.5],
+          zoom: 5,
+          zoomControl: true,
+        })
+
+        // on ajoute le fond de carte visuel gratuit
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+          maxZoom: 18,
+        }).addTo(mapInstance)
+
+        // on prépare un calque vide pour pouvoir supprimer tous nos marqueurs d'un coup plus tard
+        markersLayer = L.layerGroup().addTo(mapInstance)
+
+        // on place les points dès le début s'il y en a
+        this.updateMarkers()
+      },
+
+      updateMarkers() {
+        if (!mapInstance || !markersLayer) return
+
+        // on efface les anciens points
+        markersLayer.clearLayers()
+        const formations = this.props.formations || []
+        
+        // on garde uniquement les écoles qui ont bien des coordonnées latitude/longitude valides
+        const valid = formations.filter(f => f.coords && f.coords.lat && f.coords.lon)
+
+        // on boucle sur nos écoles valides pour placer les marqueurs
+        valid.forEach(f => {
+          const marker = L.marker([f.coords.lat, f.coords.lon])
+          
+          // on fabrique le petit bloc HTML de la bulle d'info quand on clique sur l'école
+          const popupHtml = `
+            <div class="popup-inner">
+              <div class="popup-title">${this.escapeHtml(f.nom)}</div>
+              <div class="popup-etab">${this.escapeHtml(f.etablissement)}</div>
+              <div class="popup-stats">
+                <span>Taux: ${f.tauxAcces !== null ? f.tauxAcces + '%' : '—'}</span>
+                <span>Places: ${f.capacite}</span>
+              </div>
+              <div class="popup-link" onclick="window.location.hash='/formation/${f.codAffForm}'">
+                Voir la fiche →
+              </div>
+            </div>
+          `
+          marker.bindPopup(popupHtml, { className: 'psup-popup', maxWidth: 300 })
+          markersLayer.addLayer(marker)
+        })
+
+        // on zoome et recadre la carte automatiquement pour qu'on voie tous les points présents
+        if (valid.length > 0) {
+          const bounds = L.latLngBounds(valid.map(f => [f.coords.lat, f.coords.lon]))
+          mapInstance.fitBounds(bounds, { padding: [30, 30], maxZoom: 10 })
+        }
+      },
+
+      escapeHtml(str) {
+        // petite fonction de sécurité pour empêcher d'afficher du code si jamais y a des bêtises dans le texte brut
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      },
+    }
+  </script>
+</carte>
+

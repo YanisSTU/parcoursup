@@ -1,0 +1,53 @@
+<graphique-bar>
+  <!-- S'il n'y a pas de data, on affiche juste un petit mot pour dire que c'est vide -->
+  <div class="chart-placeholder" if="{ !props.data || props.data.length === 0 }">Aucune donnée</div>
+  
+  <!-- On affiche la série de barres uniquement si on a bien reçu des données -->
+  <div class="simple-bars" if="{ props.data && props.data.length > 0 }">
+    <!-- On parcourt les données pour créer une ligne par élément -->
+    <div class="bar-row" each="{ item in props.data }">
+      <span class="bar-label">{ item.label }</span>
+      <div class="bar-track">
+        <!-- la largeur (width) est calculée en pourcentage direct dans le CSS inline -->
+        <div class="bar-fill" style="width: { props.max ? Math.round(item.value / props.max * 100) : item.value }%; background: { item.color || '#3498db' }"></div>
+      </div>
+      <span class="bar-val">{ item.display || item.value }</span>
+    </div>
+  </div>
+
+  <style>
+    graphique-bar { display: block; }
+
+    .chart-placeholder { color: #95a5a6; font-size: 12px; padding: 8px; }
+
+    .simple-bars { display: flex; flex-direction: column; gap: 6px; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 50px;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .bar-label { color: var(--text-light); text-align: right; }
+
+    .bar-track {
+      height: 12px;
+      background: #e9ecef;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 2px;
+    }
+
+    .bar-val { color: var(--text); font-weight: bold; }
+  </style>
+
+  <script>
+    export default {}
+  </script>
+</graphique-bar>

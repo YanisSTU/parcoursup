@@ -1,0 +1,384 @@
+<recherche>
+  <div class="recherche-page">
+
+    <div class="page-header">
+      <h2>Recherche de formations</h2>
+    </div>
+
+    <div class="search-bar">
+      <input
+        class="search-input"
+        id="input-recherche"
+        type="text"
+        placeholder="Ex : Médecine, Informatique, CPGE..."
+        value="{ state.query }"
+        oninput="{ onInput }"
+        onkeydown="{ onKeydown }"
+      />
+      <button class="btn btn-primary" id="btn-rechercher" onclick="{ doSearch }">Rechercher</button>
+      <button class="btn btn-secondary" if="{ state.query }" onclick="{ clearQuery }">Effacer</button>
+    </div>
+
+    <div class="filters-bar">
+      <select class="select-field filter-sel" id="filter-filiere" onchange="{ onFiliereChange }">
+        <option value="">Toutes les filières</option>
+        <option each="{ f in state.filters.filieres }" value="{ f }">{ f }</option>
+      </select>
+      <select class="select-field filter-sel" id="filter-region" onchange="{ onRegionChange }">
+        <option value="">Toutes les régions</option>
+        <option each="{ r in state.filters.regions }" value="{ r }">{ r }</option>
+      </select>
+      <select class="select-field filter-sel" id="filter-selectivite" onchange="{ onSelectiviteChange }">
+        <option value="">Toute sélectivité</option>
+        <option value="formation sélective">Sélective</option>
+        <option value="formation non sélective">Non sélective</option>
+        <option value="formation très sélective">Très sélective</option>
+      </select>
+    </div>
+
+    <div class="results-layout">
+      <div class="results-column">
+
+        <div class="results-info" if="{ state.searched }">
+          <span>{ state.total } résultat(s)</span>
+          <div class="pagination" if="{ state.total > 20 }">
+            <button class="btn btn-sm btn-secondary" onclick="{ prevPage }" disabled="{ state.offset === 0 }">← Préc.</button>
+            <span>Page { Math.floor(state.offset / 20) + 1 } / { Math.ceil(state.total / 20) }</span>
+            <button class="btn btn-sm btn-secondary" onclick="{ nextPage }" disabled="{ state.offset + 20 >= state.total }">Suiv. →</button>
+          </div>
+        </div>
+
+        <div class="loading-area" if="{ state.loading }">
+          <div class="loading-spinner"></div>
+          <span>Chargement...</span>
+        </div>
+
+        <div if="{ !state.loading && state.formations.length === 0 && !state.searched }">
+          <div class="empty-state">
+            <div class="icon">Recherche</div>
+            <h3>Explorez les formations</h3>
+            <p>Tapez un mot-clé et cliquez sur Rechercher.</p>
+            <div class="quick-links">
+              <strong>Suggestions :</strong>
+              <button class="quick-btn" each="{ q in quickSearches }" onclick="{ () => quickSearch(q) }">{ q }</button>
+            </div>
+          </div>
+        </div>
+
+        <div if="{ !state.loading && state.formations.length === 0 && state.searched }">
+          <div class="empty-state">
+            <div class="icon">Aucun résultat</div>
+            <h3>Aucun résultat</h3>
+            <p>Essayez d'autres mots-clés ou modifiez les filtres.</p>
+          </div>
+        </div>
+
+        <div class="results-list" if="{ !state.loading }">
+          <ligne-resultat
+            each="{ f in state.formations }"
+            formation="{ f }"
+            selected="{ isSelected(f) }"
+            onselectionchange="{ refreshSelections }"
+            key="{ f.id }"
+          ></ligne-resultat>
+        </div>
+      </div>
+
+      <div class="map-column">
+        <div class="map-label">
+          Carte des formations
+          <span if="{ state.formations.length > 0 }"> — { state.formations.filter(f => f.coords).length } sur la carte</span>
+        </div>
+        <div class="map-wrap">
+          <carte formations="{ state.formations }"></carte>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    recherche { display: contents; }
+
+    .recherche-page {
+      padding: 16px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .page-header h2 {
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .search-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .search-input {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .filters-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .filter-sel {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .results-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-light);
+      padding: 4px 0;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loading-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 0;
+      color: var(--text-light);
+    }
+
+    .results-layout {
+      display: flex;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .results-column {
+      width: 400px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .map-column {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .map-label {
+      font-size: 13px;
+      color: var(--text-light);
+    }
+
+    .map-wrap {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    .quick-btn {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--accent);
+      cursor: pointer;
+    }
+
+    .quick-btn:hover {
+      background: #e8f4fd;
+    }
+  </style>
+
+  <script>
+    import LigneResultat from './ligne-resultat.riot'
+    import Carte from './carte.riot'
+    
+    // api custom pour aller chercher les infos de parcoursup et récupérer les options de filtres
+    import { searchFormations, getFilters } from '../api/parcoursup.js'
+    import store from '../store/store.js'
+
+    // petite sécurité (timeout) pour pas faire ramer l'API quand l'utilisateur tape vite
+    let debounceTimer = null
+
+    export default {
+      components: { LigneResultat, Carte },
+
+      // le "state" c'est toutes nos données liées à la page recherche
+      state: {
+        query: '', // le texte cherché
+        filiere: '', // filtres dropdowns
+        region: '',
+        selectivite: '',
+        formations: [], // la liste des écoles trouvées
+        total: 0,
+        offset: 0, // pour la pagination (commencer au numéro...)
+        loading: false, // roue qui tourne
+        searched: false, // a-t-on déjà cliqué sur valider une fois ?
+        filters: { filieres: [], regions: [] }, // options dispo
+        selectionIds: new Set(), // écoles enregistrées dans le store
+      },
+
+      // suggestions rapides qu'on affiche si y a rien
+      quickSearches: ['Médecine', 'Droit', 'Informatique', 'CPGE', 'BTS', 'BUT', 'Psychologie'],
+
+      onBeforeMount() {
+        // on initialise notre set avec les id du store pour que les coeurs s'affichent correctement
+        this.state.selectionIds = new Set(store.getSelections().map(f => f.id))
+      },
+
+      onMounted() {
+        // au chargement, on charge les listes de mots pour nos filtres déroulants
+        this.loadFilters()
+        
+        // on s'abonne au clic des petits coeurs sur child components
+        this.unsubscribe = store.subscribe(() => {
+          this.update({ selectionIds: new Set(store.getSelections().map(f => f.id)) })
+        })
+      },
+
+      onUnmounted() {
+        this.unsubscribe && this.unsubscribe()
+      },
+
+      // on récupère nos items pour les selects html
+      async loadFilters() {
+        try {
+          const filters = await getFilters()
+          this.update({ filters })
+        } catch {}
+      },
+
+      // fonction utile pour la <ligne-resultat> : ça lui dit si elle doit s'afficher en favori ou non
+      isSelected(f) {
+        return this.state.selectionIds.has(f.id)
+      },
+
+      refreshSelections() {
+        this.update({ selectionIds: new Set(store.getSelections().map(f => f.id)) })
+      },
+
+      // quand l'utilisateur tape des touches au clavier dans la barre textuelle
+      onInput(e) {
+        this.update({ query: e.target.value })
+        
+        // Anti-spam de requêtes : on attend 400ms qu'il ait fini de taper avant de faire péter le serveur
+        clearTimeout(debounceTimer)
+        debounceTimer = setTimeout(() => this.doSearch(), 400)
+      },
+
+      // gère le fait de taper sur "Entrée" pour lancer l'action plus vite
+      onKeydown(e) {
+        if (e.key === 'Enter') {
+          clearTimeout(debounceTimer) // on arrête l'anti-spam et on force direct
+          this.doSearch()
+        }
+      },
+
+      clearQuery() {
+        // remet tout à zéro
+        this.update({ query: '', formations: [], total: 0, searched: false, offset: 0 })
+      },
+
+      // pour chaque changement de filtre, on met à jour la variable et on relance la requête
+      onFiliereChange(e) {
+        this.update({ filiere: e.target.value, offset: 0 })
+        this.doSearch()
+      },
+
+      onRegionChange(e) {
+        this.update({ region: e.target.value, offset: 0 })
+        this.doSearch()
+      },
+
+      onSelectiviteChange(e) {
+        this.update({ selectivite: e.target.value, offset: 0 })
+        this.doSearch()
+      },
+
+      // la grosse fonction qui rassemble tout et contacte la "base" (l'API)
+      async doSearch() {
+        this.update({ loading: true, searched: true })
+        try {
+          // on prend le contenu de la page pour construire notre requête
+          const { query, filiere, region, selectivite, offset } = this.state
+          
+          // on envoie tout à la vraie fonction fetch (searchFormations)
+          const res = await searchFormations(query, { filiere, region, selectivite, offset })
+          
+          // le résultat revient, on met à jour la page (enlève loading, peuple formations)
+          this.update({ formations: res.results, total: res.total, loading: false })
+        } catch {
+          this.update({ loading: false, formations: [] })
+        }
+      },
+
+      // bouton page précédente (on recule de 20 en 20 items)
+      prevPage() {
+        const offset = Math.max(0, this.state.offset - 20)
+        this.update({ offset })
+        this.doSearch()
+      },
+
+      // bouton page suivante
+      nextPage() {
+        const offset = this.state.offset + 20
+        this.update({ offset })
+        this.doSearch()
+      },
+
+      // quand on clique sur des suggestions ça modifie le texte et cherche d'un coup
+      quickSearch(q) {
+        this.update({ query: q, offset: 0 })
+        this.doSearch()
+      },
+    }
+  </script>
+</recherche>

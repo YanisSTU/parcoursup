@@ -1,0 +1,392 @@
+<fiche>
+  <div class="fiche-page">
+
+    <div class="fiche-loading" if="{ state.loading }">
+      <div class="loading-spinner"></div>
+      <span>Chargement...</span>
+    </div>
+
+    <div class="fiche-error" if="{ !state.loading && !state.formation }">
+      <div class="empty-state">
+        <div class="icon">Attention</div>
+        <h3>Formation introuvable</h3>
+        <p>Cette formation n'est pas disponible.</p>
+        <button class="btn btn-secondary" onclick="{ goBack }">← Retour</button>
+      </div>
+    </div>
+
+    <div if="{ !state.loading && state.formation }">
+
+      <div class="fiche-header">
+        <button class="btn btn-sm btn-secondary" onclick="{ goBack }" id="btn-back">← Retour</button>
+        <div class="fiche-title-block">
+          <div class="fiche-badges">
+            <span class="badge { selectiviteClass }">{ selectiviteLabel }</span>
+            <span class="badge badge-primary">{ state.formation.statut }</span>
+          </div>
+          <h2 class="fiche-title">{ state.formation.nom }</h2>
+          <p class="fiche-etab">{ state.formation.etablissement }</p>
+          <p class="fiche-loc">Lieu : { state.formation.ville } — { state.formation.departement } — { state.formation.region }</p>
+        </div>
+        <div class="fiche-taux">
+          <div class="taux-val">{ state.formation.tauxAcces !== null ? state.formation.tauxAcces + '%' : '—' }</div>
+          <div class="taux-lbl">Taux d'accès</div>
+          <div class="fiche-btns">
+            <button class="btn btn-sm { isSelected ? 'btn-danger' : 'btn-primary' }" onclick="{ toggleSelect }" id="btn-select-formation">
+              { isSelected ? '✕ Retirer' : '+ Comparer' }
+            </button>
+            <a href="{ state.formation.lienPsup }" target="_blank" class="btn btn-sm btn-secondary">Parcoursup ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="fiche-body">
+
+        <section class="fiche-section">
+          <h3 class="section-title">Phase d'admission</h3>
+          <table class="stats-table">
+            <tbody>
+              <tr>
+                <td>Capacité</td><td><strong>{ state.formation.capacite }</strong></td>
+                <td>Candidats</td><td><strong>{ state.formation.candidats.toLocaleString('fr-FR') }</strong></td>
+                <td>Propositions</td><td><strong>{ state.formation.propositions.toLocaleString('fr-FR') }</strong></td>
+                <td>Admis</td><td><strong>{ state.formation.admis }</strong></td>
+              </tr>
+              <tr>
+                <td>% Femmes</td><td><strong>{ state.formation.pctFemmes }%</strong></td>
+                <td>% Boursiers</td><td><strong>{ state.formation.pctBoursiers }%</strong></td>
+                <td>% Néobac</td><td><strong>{ state.formation.pctNeobac }%</strong></td>
+                <td>Dernier appelé</td><td><strong>{ state.formation.rangDernierAppele || '—' }</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="fiche-section" if="{ state.formation.phaseCompl.candidats > 0 }">
+          <h3 class="section-title">Phase complémentaire</h3>
+          <table class="stats-table">
+            <tbody>
+              <tr>
+                <td>Candidats PC</td><td><strong>{ state.formation.phaseCompl.candidats }</strong></td>
+                <td>Admis PC</td><td><strong>{ state.formation.phaseCompl.admis }</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="fiche-section">
+          <h3 class="section-title">Profil des admis — Série de bac</h3>
+          <table class="profil-table">
+            <thead>
+              <tr><th>Série</th><th>Nombre</th><th>%</th><th>Barre</th></tr>
+            </thead>
+            <tbody>
+              <tr each="{ item in bacData }">
+                <td>{ item.label }</td>
+                <td>{ item.count }</td>
+                <td>{ item.pct }%</td>
+                <td>
+                  <div class="mini-bar"><div class="mini-bar-fill" style="width: { item.pct }%; background: { item.color }"></div></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="fiche-section">
+          <h3 class="section-title">Mentions au bac des admis</h3>
+          <table class="profil-table">
+            <thead>
+              <tr><th>Mention</th><th>Nombre</th><th>%</th></tr>
+            </thead>
+            <tbody>
+              <tr each="{ m in mentionsData }">
+                <td>{ m.label }</td>
+                <td>{ m.count }</td>
+                <td>{ m.pct }%</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="fiche-section" if="{ state.historique.length > 1 }">
+          <h3 class="section-title">Évolution historique</h3>
+          <table class="histo-table">
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Candidats</th>
+                <th>Admis</th>
+                <th>Taux d'accès</th>
+                <th>% TB+</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr each="{ h in state.historique }">
+                <td>{ h.session }</td>
+                <td>{ h.candidats }</td>
+                <td>{ h.admis }</td>
+                <td>{ h.tauxAcces !== null ? h.tauxAcces + '%' : '—' }</td>
+                <td>{ (h.mentions.pctTb + h.mentions.pctTbf) }%</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <style>
+    fiche { display: contents; }
+
+    .fiche-page {
+      padding: 16px;
+      min-height: 100%;
+    }
+
+    .fiche-loading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 40px;
+      color: var(--text-light);
+    }
+
+    .fiche-header {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .fiche-title-block {
+      flex: 1;
+    }
+
+    .fiche-badges {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .fiche-title {
+      font-size: 17px;
+      margin-bottom: 4px;
+    }
+
+    .fiche-etab {
+      font-size: 14px;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .fiche-loc {
+      font-size: 13px;
+      color: var(--text-light);
+    }
+
+    .fiche-taux {
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .taux-val {
+      font-size: 28px;
+      font-weight: bold;
+      color: var(--accent);
+    }
+
+    .taux-lbl {
+      font-size: 12px;
+      color: var(--text-light);
+      margin-bottom: 8px;
+    }
+
+    .fiche-btns {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    .fiche-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .fiche-section {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+    }
+
+    .stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .stats-table td {
+      padding: 6px 10px;
+      border: 1px solid #eee;
+    }
+
+    .stats-table td:nth-child(odd) {
+      color: var(--text-light);
+      background: #f8f9fa;
+    }
+
+    .profil-table, .histo-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .profil-table th, .profil-table td,
+    .histo-table th, .histo-table td {
+      padding: 6px 10px;
+      border: 1px solid #eee;
+      text-align: left;
+    }
+
+    .profil-table th, .histo-table th {
+      background: #f8f9fa;
+      font-weight: bold;
+      color: var(--text-light);
+    }
+
+    .mini-bar {
+      height: 8px;
+      background: #e9ecef;
+      border-radius: 3px;
+      width: 100px;
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+    }
+  </style>
+
+  <script>
+    // import de nos petites fonctions d'API pour taper dans la base de données
+    import { getFormationById, getHistoriqueFormation } from '../api/parcoursup.js'
+    import { labelSelectivite, badgeClassSelectivite } from '../utils/formatters.js'
+    // le store pour le système de panier/comparateur
+    import store from '../store/store.js'
+
+    export default {
+      // état initial du composant (loading = chargement en cours ou pas)
+      state: {
+        loading: true,
+        formation: null,
+        historique: [],
+      },
+
+      isSelected: false,
+      selectiviteLabel: '',
+      selectiviteClass: '',
+      bacData: [],
+      mentionsData: [],
+
+      onBeforeMount() {
+        // on check si la formation est déjà dans nos coups de coeur (store)
+        this.isSelected = store.has(this.props.formationId)
+        
+        // abonnement pour mettre à jour le bouton visuellement si on clique ailleurs ("Comparateur")
+        this.unsubscribe = store.subscribe(() => {
+          this.isSelected = store.has(this.props.formationId)
+          this.update()
+        })
+      },
+
+      onMounted() {
+        // la balise est montée, go lancer la requête serveur
+        this.loadFormation()
+      },
+
+      onUnmounted() {
+        // on oublie pas de couper l'abonnement
+        this.unsubscribe && this.unsubscribe()
+      },
+
+      onUpdated() {
+        // astuce: si on reste sur "/fiche" mais que l'ID change dans l'URL (nav depuis une liste)
+        // on s'assure de recharger la nouvelle formation au lieu de garder l'ancienne
+        if (this.props.formationId !== this._lastId) {
+          this._lastId = this.props.formationId
+          this.loadFormation()
+        }
+      },
+
+      // fonction qui va vraiment chercher la donnée
+      async loadFormation() {
+        this.update({ loading: true, formation: null, historique: [] })
+        try {
+          // on utilise Promise.all pour lancer les deux chargements en parallèle, c'est plus opti
+          const [formation, historique] = await Promise.all([
+            getFormationById(this.props.formationId),
+            getHistoriqueFormation(this.props.formationId),
+          ])
+          
+          // petites helpers de formatage du texte (vert, rouge...)
+          this.selectiviteLabel = labelSelectivite(formation?.selectivite)
+          this.selectiviteClass = badgeClassSelectivite(formation?.selectivite)
+          
+          // on formate la stat pour les graphiques
+          this.prepareData(formation)
+          
+          // on stoppe la roue de chargement
+          this.update({ loading: false, formation, historique })
+        } catch {
+          // oups, s'il y a une erreur réseau ou ID pas bon
+          this.update({ loading: false, formation: null })
+        }
+      },
+
+      // fonction pour préparer des variables simples à utiliser dans nos jolis tableaux HTML au dessus
+      prepareData(f) {
+        if (!f) return
+        this.bacData = [
+          { label: 'Général', count: f.profil.gen, pct: f.profil.pctGen, color: '#3498db' },
+          { label: 'Technologique', count: f.profil.tec, pct: f.profil.pctTec, color: '#f39c12' },
+          { label: 'Professionnel', count: f.profil.pro, pct: f.profil.pctPro, color: '#27ae60' },
+          { label: 'Autre', count: f.profil.autre, pct: 100 - f.profil.pctGen - f.profil.pctTec - f.profil.pctPro, color: '#95a5a6' },
+        ]
+        this.mentionsData = [
+          { label: 'Sans mention', count: f.mentions.sans, pct: f.mentions.pctSans },
+          { label: 'Assez Bien', count: f.mentions.ab, pct: f.mentions.pctAb },
+          { label: 'Bien', count: f.mentions.b, pct: f.mentions.pctB },
+          { label: 'Très Bien', count: f.mentions.tb, pct: f.mentions.pctTb },
+          { label: 'TB + Félicitations', count: f.mentions.tbf, pct: f.mentions.pctTbf },
+        ]
+      },
+
+      // action quand on clique sur le bouton "Ajouter/Retirer" comparateur
+      toggleSelect() {
+        const f = this.state.formation
+        if (!f) return
+        
+        // vérifie si elle est présente pour l'effacer ou l'ajouter
+        if (store.has(f.id)) {
+          store.remove(f.id)
+        } else {
+          store.add(f)
+        }
+        
+        // maj du booléen pour changer le nom du bouton
+        this.isSelected = store.has(f.id)
+        this.update()
+      },
+
+      // fonction de bouton "Retour" pour rediriger
+      goBack() {
+        window.location.hash = '/'
+      },
+    }
+  </script>
+</fiche>

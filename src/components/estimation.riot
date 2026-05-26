@@ -1,0 +1,322 @@
+<estimation>
+  <div class="estimation-page">
+    <div class="page-header">
+      <h2>Estimation des chances d'admission</h2>
+    </div>
+
+    <!-- Disposition en deux colonnes : à gauche le formulaire, à droite les résultats -->
+    <div class="estimation-layout">
+
+      <!-- Colonne de gauche avec les infos de l'élève -->
+      <div class="profil-panel">
+        <h3>Mon profil</h3>
+
+        <!-- Choix du type de bac, ça déclenche onSerieChange quand on modifie -->
+        <div class="form-group">
+          <label for="serie-bac">Série du bac</label>
+          <select id="serie-bac" class="select-field" onchange="{ onSerieChange }">
+            <option value="gen">Bac Général</option>
+            <option value="tec">Bac Technologique</option>
+            <option value="pro">Bac Professionnel</option>
+          </select>
+        </div>
+
+        <!-- Curseur (range) pour choisir la moyenne. L'affichage se met à jour en glissant -->
+        <div class="form-group">
+          <label for="moyenne-bac">Moyenne en terminale : <strong>{ state.moyenne }/20</strong></label>
+          <input
+            id="moyenne-bac"
+            type="range"
+            min="0"
+            max="20"
+            step="0.5"
+            value="{ state.moyenne }"
+            oninput="{ onMoyenneChange }"
+            class="range-input"
+          />
+          <div class="range-labels">
+            <span>0</span><span>10</span><span>14</span><span>16</span><span>20</span>
+          </div>
+        </div>
+
+        <!-- Boutons radio pour la mention -->
+        <div class="form-group">
+          <label>Mention estimée</label>
+          <div class="radio-group">
+            <label><input type="radio" name="mention" value="" onchange="{ onMentionChange }" checked /> Sans mention</label>
+            <label><input type="radio" name="mention" value="ab" onchange="{ onMentionChange }" /> Assez Bien</label>
+            <label><input type="radio" name="mention" value="b" onchange="{ onMentionChange }" /> Bien</label>
+            <label><input type="radio" name="mention" value="tb" onchange="{ onMentionChange }" /> Très Bien</label>
+          </div>
+        </div>
+
+        <div class="profil-info">
+          <strong>Méthode :</strong> L'estimation se base sur le taux d'accès de la formation et le profil des admis (% de la série, mentions). C'est une indication approximative.
+        </div>
+      </div>
+
+      <!-- Colonne de droite pour afficher le calcul final -->
+      <div class="results-panel">
+        <!-- Message si on n'a sélectionné aucune école pour l'instant -->
+        <div class="empty-state" if="{ state.selections.length === 0 }">
+          <div class="icon">Estimation</div>
+          <h3>Aucune formation sélectionnée</h3>
+          <p>Ajoutez des formations depuis la recherche pour les évaluer ici.</p>
+          <button class="btn btn-primary" onclick="{ goSearch }" id="btn-go-search-est">Rechercher des formations</button>
+        </div>
+
+        <!-- Si on a des écoles, on affiche un tableau avec notre de chances -->
+        <div if="{ state.selections.length > 0 }">
+          <h3>Résultats ({ state.selections.length } formations)</h3>
+          <table class="est-table">
+            <thead>
+              <tr>
+                <th>Formation</th>
+                <th>Établissement</th>
+                <th>Score estimé</th>
+                <th>Appréciation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- On boucle sur "estimations" (tableau d'objets calculé dans le js) -->
+              <tr each="{ r in estimations }">
+                <td><a href="{ '#/formation/' + r.formation.codAffForm }">{ r.formation.nom }</a></td>
+                <td>{ r.formation.etablissement }</td>
+                <td>
+                  <!-- On met une couleur (vert, orange, rouge) selon le niveau de chance (r.level) -->
+                  <strong class="score-{ r.level }">{ r.score }/100</strong>
+                  <!-- Petite barre d'avancement pour faire plus visuel -->
+                  <div class="mini-bar">
+                    <div class="mini-bar-fill { 'fill-' + r.level }" style="width: { r.score }%"></div>
+                  </div>
+                </td>
+                <td class="score-{ r.level }"><strong>{ r.label }</strong></td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="est-note">
+            <em>Rappel : cette estimation est basée sur des statistiques globales. Elle ne prédit pas votre admission réelle.</em>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    estimation { display: contents; }
+
+    .estimation-page {
+      padding: 16px;
+    }
+
+    .page-header {
+      margin-bottom: 16px;
+    }
+
+    .page-header h2 {
+      font-size: 18px;
+    }
+
+    .estimation-layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .profil-panel {
+      width: 280px;
+      flex-shrink: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+    }
+
+    .profil-panel h3 {
+      font-size: 15px;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .range-input {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .range-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .radio-group label {
+      font-weight: normal;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .profil-info {
+      font-size: 12px;
+      color: var(--text-light);
+      padding: 10px;
+      background: #f8f9fa;
+      border-radius: 3px;
+      line-height: 1.5;
+    }
+
+    .results-panel {
+      flex: 1;
+    }
+
+    .results-panel h3 {
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+
+    .est-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+
+    .est-table th, .est-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .est-table th {
+      background: #f8f9fa;
+      font-size: 12px;
+      color: var(--text-light);
+    }
+
+    .mini-bar {
+      height: 6px;
+      background: #e9ecef;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 4px;
+      width: 80px;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+    }
+
+    .fill-good { background: var(--success); }
+    .fill-medium { background: var(--warning); }
+    .fill-low { background: var(--danger); }
+
+    .score-good { color: var(--success); }
+    .score-medium { color: var(--warning); }
+    .score-low { color: var(--danger); }
+
+    .est-note {
+      font-size: 12px;
+      color: var(--text-light);
+    }
+  </style>
+
+  <script>
+    // on récupère notre store pour la liste des écoles choisies
+    import store from '../store/store.js'
+    // on importe notre fonction magique de calcul depuis un autre fichier
+    import { estimerChances } from '../utils/formatters.js'
+
+    export default {
+      // valeurs par défaut du formulaire (moyenne à 12, etc)
+      state: {
+        serie: 'gen',
+        moyenne: 12,
+        mentionEstimee: '',
+        selections: [],
+      },
+
+      // tableau qui va contenir les résultats de nos calculs
+      estimations: [],
+
+      onBeforeMount() {
+        // dès qu'on arrive sur la page, on récupère les écoles et on lance le premier calcul
+        this.state.selections = store.getSelections()
+        this.computeEstimations()
+        
+        // on s'abonne pour savoir si on enlève une école pendant qu'on est sur cette page
+        this.unsubscribe = store.subscribe(() => {
+          this.update({ selections: store.getSelections() })
+          this.computeEstimations() // on recalcule direct s'il y a eu un changement
+        })
+      },
+
+      onUnmounted() {
+        // on se désabonne quand on part pour que ça reste propre
+        this.unsubscribe && this.unsubscribe()
+      },
+
+      // quand on change la série de bac dans le menu déroulant
+      onSerieChange(e) {
+        this.update({ serie: e.target.value })
+        this.computeEstimations()
+      },
+
+      // quand on bouge le curseur de la moyenne
+      onMoyenneChange(e) {
+        // on transforme la valeur en chiffre (décimal), sinon c'est du texte
+        this.update({ moyenne: parseFloat(e.target.value) })
+        this.computeEstimations()
+      },
+
+      // quand on clique sur un bouton radio pour la mention
+      onMentionChange(e) {
+        this.update({ mentionEstimee: e.target.value })
+        this.computeEstimations()
+      },
+
+      // c'est ici qu'on fait les vrais calculs pour chaque formation choisie
+      computeEstimations() {
+        const { serie, moyenne, selections } = this.state
+        
+        // on parcourt la liste des écoles, et on calcule le score de chacune
+        this.estimations = selections.map(f => {
+          const est = estimerChances(f, serie, moyenne)
+          
+          // on donne un niveau (good, medium, low) selon le score, pour l'affichage de la jauge colorée
+          const level = est.score >= 60 ? 'good' : est.score >= 35 ? 'medium' : 'low'
+          
+          // on renvoie un nouvel objet qui rassemble la formation, les stats, et le "niveau"
+          return { formation: f, ...est, level }
+        }).sort((a, b) => b.score - a.score) // on trie pour montrer la meilleure chance en premier
+      },
+
+      goSearch() {
+        // juste retourner à l'accueil
+        window.location.hash = '/'
+      },
+    }
+  </script>
+</estimation>

@@ -1,0 +1,234 @@
+<app>
+
+  <!-- conteneur principal qui prend tout l'écran -->
+  <div class="app-wrapper">
+    <!-- menu latéral de navigation à gauche -->
+    <nav class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="sidebar-title">Parcoursup<br><small>Explorer</small></h1>
+      </div>
+      <ul class="sidebar-nav">
+        <li>
+          <a href="#/" class="nav-link { state.route === '/' ? 'active' : '' }" onclick="{ navigateTo('/') }">
+            Recherche
+          </a>
+        </li>
+        <li>
+          <a href="#/comparateur" class="nav-link { state.route === '/comparateur' ? 'active' : '' }" onclick="{ navigateTo('/comparateur') }">
+            Comparateur
+            <span class="nav-count" if="{ state.selectionCount > 0 }">{ state.selectionCount }</span>
+          </a>
+        </li>
+        <li>
+          <a href="#/estimation" class="nav-link { state.route === '/estimation' ? 'active' : '' }" onclick="{ navigateTo('/estimation') }">
+            Estimation
+          </a>
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <small>Données : <a href="https://data.education.gouv.fr" target="_blank">OpenData Éducation</a></small>
+      </div>
+    </nav>
+
+    <main class="main-content">
+      <!-- C'est ici qu'on fait notre système de "routing" : -->
+      <!-- Si la route est la racine ('/'), on charge le composant recherche -->
+      <div if="{ state.route === '/' }">
+        <recherche></recherche>
+      </div>
+      <!-- Si l'URL commence par /formation/, on charge la fiche détails en passant l'ID -->
+      <div if="{ state.route.startsWith('/formation/') }">
+        <fiche formation-id="{ state.formationId }"></fiche>
+      </div>
+      <!-- Section pour comparer nos choix -->
+      <div if="{ state.route === '/comparateur' }">
+        <comparateur></comparateur>
+      </div>
+      <!-- Section estimation -->
+      <div if="{ state.route === '/estimation' }">
+        <estimation></estimation>
+      </div>
+    </main>
+  </div>
+
+  <style>
+    app { display: contents; }
+
+    .app-wrapper {
+      display: flex;
+      height: 100vh;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-sidebar);
+      color: var(--text-white);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .sidebar-header {
+      padding: 20px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #fff;
+      line-height: 1.4;
+    }
+
+    .sidebar-title small {
+      font-size: 12px;
+      font-weight: normal;
+      color: #bdc3c7;
+    }
+
+    .sidebar-nav {
+      list-style: none;
+      padding: 12px 0;
+      flex: 1;
+    }
+
+    .sidebar-nav li {
+      margin: 2px 8px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      color: #bdc3c7;
+      border-radius: 4px;
+      font-size: 14px;
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      background: var(--bg-sidebar-hover);
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .nav-link.active {
+      background: var(--bg-sidebar-active);
+      color: #fff;
+    }
+
+    .nav-count {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 1px 7px;
+      border-radius: 10px;
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-size: 11px;
+      color: #95a5a6;
+    }
+
+    .sidebar-footer a {
+      color: #bdc3c7;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .main-content > div {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+  </style>
+
+  <script>
+    // import de tous nos sous-composants pour pouvoir les utiliser dans le HTML
+    import Recherche from './recherche.riot'
+    import Fiche from './fiche.riot'
+    import Comparateur from './comparateur.riot'
+    import Estimation from './estimation.riot'
+    // le store global nous sert à garder les données (comme un caddie) entre les pages
+    import store from '../store/store.js'
+
+    export default {
+      // on déclare les balises personnalisées qu'on a le droit d'utiliser
+      components: { Recherche, Fiche, Comparateur, Estimation },
+
+      // variables de départ pour savoir sur quelle page on est 
+      state: {
+        route: '/',
+        formationId: null,
+        selectionCount: 0,
+      },
+
+      onBeforeMount() {
+        // initialisation du compteur de formations choisies pour la petite bulle sur le menu
+        this.state.selectionCount = store.count()
+        
+        // on lit l'url (le "hash" après le #) pour savoir quelle page afficher tout de suite au F5
+        const hash = window.location.hash.replace('#', '') || '/'
+        // on utilise une expression régulière (regex) pour extraire l'ID si on est sur une vue détail
+        const m = hash.match(/^\/formation\/(.+)$/)
+        if (m) {
+          this.state.route = '/formation/' + m[1]
+          this.state.formationId = m[1] // on sauvegarde l'ID pour le passer en paramètre au composant fiche
+        } else {
+          this.state.route = hash || '/'
+        }
+      },
+
+      onMounted() {
+        // on s'abonne au store : à chaque ajout/suppression d'école, cette fonction s'active
+        // ça permet de mettre à jour en direct la petite pastille rouge du "Comparateur"
+        this.unsubscribe = store.subscribe(() => {
+          this.update({ selectionCount: store.count() })
+        })
+        
+        // on écoute les clics "Précédent/Suivant" du navigateur ou les changements d'URL
+        this._onHash = () => this.handleHash()
+        window.addEventListener('hashchange', this._onHash)
+      },
+
+      onUnmounted() {
+        // bonne pratique de dev : on nettoie nos écouteurs quand l'élément disparait (pour la RAM)
+        this.unsubscribe && this.unsubscribe()
+        window.removeEventListener('hashchange', this._onHash)
+      },
+
+      handleHash() {
+        // se déclenche à chaque changement d'URL pour rediriger vers la bonne fausse page
+        const hash = window.location.hash.replace('#', '') || '/'
+        const m = hash.match(/^\/formation\/(.+)$/)
+        if (m) {
+          // update() force Riot à re dessiner le code avec les nouvelles variables
+          this.update({ route: '/formation/' + m[1], formationId: m[1] })
+        } else {
+          this.update({ route: hash || '/', formationId: null })
+        }
+      },
+
+      navigateTo(path) {
+        // fonction appelée par les liens du menu latéral
+        return (e) => {
+          e.preventDefault() // bloque le comportement classique d'un lien <a>
+          window.location.hash = path // on rajoute notre route manuellement derrière le #
+        }
+      },
+    }
+  </script>
+</app>

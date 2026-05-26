@@ -1,0 +1,187 @@
+<comparateur>
+  <!-- Conteneur global de la page comparateur -->
+  <div class="comparateur-page">
+    <div class="page-header">
+      <h2>Comparateur de formations</h2>
+      <button class="btn btn-sm btn-danger" if="{ state.selections.length > 0 }" onclick="{ clearAll }" id="btn-clear-all">
+        Tout effacer
+      </button>
+    </div>
+
+    <!-- Message affiché si la liste de sélection est vide -->
+    <div class="empty-state" if="{ state.selections.length === 0 }">
+      <div class="icon">Comparaison</div>
+      <h3>Aucune formation sélectionnée</h3>
+      <p>Cliquez sur "+ Comparer" depuis la recherche ou les fiches pour ajouter des formations.</p>
+      <button class="btn btn-primary" onclick="{ goSearch }" id="btn-go-search">Aller à la recherche</button>
+    </div>
+
+    <!-- Partie principale affichée uniquement si on a choisi des formations (tableau) -->
+    <div if="{ state.selections.length > 0 }">
+      <p class="comp-info">{ state.selections.length } formation(s) sélectionnée(s) — max 5</p>
+
+      <div class="comp-scroll">
+        <table class="comp-table">
+          <thead>
+            <tr>
+              <th>Critère</th>
+              <!-- On boucle avec "each" pour créer dynamiquement une colonne par école -->
+              <th each="{ f in state.selections }">
+                { f.nom }<br>
+                <small>{ f.etablissement }</small><br>
+                <!-- Bouton "✕" qui lance la fonction removeFormation juste avec l'ID -->
+                <button class="btn btn-sm btn-danger" onclick="{ () => removeFormation(f.id) }">✕</button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Double boucle : on crée chaque ligne de critère (taux d'accès, capacité...) -->
+            <tr each="{ row in compRows }">
+              <td class="row-label">{ row.label }</td>
+              <!-- Puis dans cette ligne, on crée le résultat propre à chaque école -->
+              <td each="{ f in state.selections }" class="row-val">{ row.format(f) }</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Liens rapides en bas de page pour retourner sur la fiche complète de l'école -->
+      <div class="comp-links">
+        <a each="{ f in state.selections }" href="{ '#/formation/' + f.codAffForm }" class="btn btn-sm btn-secondary">
+          Fiche : { f.etablissement.substring(0, 25) }
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    comparateur { display: contents; }
+
+    .comparateur-page {
+      padding: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .page-header h2 {
+      font-size: 18px;
+    }
+
+    .comp-info {
+      font-size: 13px;
+      color: var(--text-light);
+      margin-bottom: 12px;
+    }
+
+    .comp-scroll {
+      overflow-x: auto;
+      margin-bottom: 12px;
+    }
+
+    .comp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 400px;
+    }
+
+    .comp-table th, .comp-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .comp-table thead th {
+      background: #f8f9fa;
+      font-size: 12px;
+    }
+
+    .comp-table thead th small {
+      font-weight: normal;
+      color: var(--text-light);
+    }
+
+    .row-label {
+      background: #f8f9fa;
+      color: var(--text-light);
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .row-val {
+      font-weight: bold;
+    }
+
+    .comp-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+
+  <script>
+    // import du store global (notre "mémoire" des formations choisies)
+    import store from '../store/store.js'
+    import { tauxAccesColor } from '../utils/formatters.js'
+
+    export default {
+      state: { selections: [] },
+
+      // liste des critères pour construire le tableau automatiquement
+      // chaque ligne a un "label" et une fonction "format" qui formatte la stat comme on veut
+      compRows: [
+        // petite conditionnelle : si pas de taux (null), on affiche un tiret '—'
+        { label: "Taux d'accès", format: v => v.tauxAcces !== null ? v.tauxAcces + '%' : '—' },
+        { label: 'Capacité', format: v => v.capacite },
+        // toLocaleString sert à rajouter des espaces pour les milliers
+        { label: 'Candidats', format: v => v.candidats.toLocaleString('fr-FR') },
+        { label: 'Admis', format: v => v.admis },
+        { label: '% Femmes', format: v => v.pctFemmes + '%' },
+        { label: '% Boursiers', format: v => v.pctBoursiers + '%' },
+        { label: '% Néobac', format: v => v.pctNeobac + '%' },
+        { label: 'Bac Général', format: v => v.profil.pctGen + '%' },
+        { label: 'Bac Techno', format: v => v.profil.pctTec + '%' },
+        // concaténation basique pour ajouter le %
+        { label: 'Bac Pro', format: v => v.profil.pctPro + '%' },
+        { label: 'Sélectivité', format: v => v.selectivite || '—' },
+      ],
+
+      onBeforeMount() {
+        // on récupère nos sélections juste avant l'affichage
+        this.state.selections = store.getSelections()
+        
+        // on s'abonne au store pour mettre à jour la vue direct (ex: si on supprime via une autre page)
+        // en stockant "this.unsubscribe" on garde le moyen de tout stopper plus tard
+        this.unsubscribe = store.subscribe(() => {
+          this.update({ selections: store.getSelections() })
+        })
+      },
+
+      onUnmounted() {
+        // on coupe l'abonnement pour pas gaspiller de perf quand on est plus sur la page
+        this.unsubscribe && this.unsubscribe()
+      },
+
+      removeFormation(id) {
+        // supprime une formation précise du store
+        store.remove(id)
+      },
+
+      clearAll() {
+        // pour tout réinitialiser
+        store.clear()
+      },
+
+      goSearch() {
+        // petite redirection vers l'accueil
+        window.location.hash = '/'
+      },
+    }
+  </script>
+</comparateur>
